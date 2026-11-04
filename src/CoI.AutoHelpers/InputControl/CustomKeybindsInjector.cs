@@ -397,8 +397,8 @@ public static class CustomKeybindsInjector
     private static KbHandle BuildHandle(string modId, PropertyInfo property, KeyBindings keys)
     {
         ModKeybindAttribute attr = property.GetCustomAttribute<ModKeybindAttribute>()!;
-        var title = Mafi.Localization.LocalizationManager.GetLocalizedString0Arg("Kb_" + attr.Id + "__label", attr.Title, "Mod shortcut label", ignoreDuplicates: true);
-        var tooltip = Mafi.Localization.LocalizationManager.GetLocalizedString0Arg("Kb_" + attr.Id + "__tooltip", attr.Tooltip, "Mod shortcut tooltip", ignoreDuplicates: true);
+        var title = Mafi.Localization.LocalizationManager.GetLocalizedString0Arg(modId + ".Kb_" + attr.Id + "__label", attr.Title, "Mod shortcut label", ignoreDuplicates: true);
+        var tooltip = Mafi.Localization.LocalizationManager.GetLocalizedString0Arg(modId + ".Kb_" + attr.Id + "__tooltip", attr.Tooltip, "Mod shortcut tooltip", ignoreDuplicates: true);
         KbHandleBuilder builder = KbHandleBuilder.Start(modId + "." + attr.Id, title)
             .SetPrimary(keys.Primary).SetSecondary(keys.Secondary).SetTooltip(tooltip)
             .SetSupersededIds(attr.Id);

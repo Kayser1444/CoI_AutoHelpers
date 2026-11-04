@@ -34,12 +34,21 @@ namespace CoI.AutoHelpers.Localization
             PropertyInfo indexer = dataDict.GetType().GetProperty("Item", BindingFlags.Public | BindingFlags.Instance)
                 ?? throw new InvalidOperationException("Could not resolve dictionary indexer on LocalizationManager.s_data.");
 
+            bool needsLegacyShortcutAliases = localizationManagerType.Assembly.GetName().Version < new Version(0, 8, 8, 0);
             foreach (TranslationEntry entry in bundle.Entries)
             {
                 object immutableTranslations = CreateStringImmutableArray(entry);
                 object locData = Activator.CreateInstance(locDataType, new[] { immutableTranslations })
                     ?? throw new InvalidOperationException("Could not construct LocalizationManager.LocData value.");
                 indexer.SetValue(dataDict, locData, new object[] { entry.Key });
+                // Legacy KbAttribute constructs its own unprefixed Kb_ IDs. Keep
+                // that runtime alias when a migrated bundle is used before 4.3.
+                int separator = entry.Key.IndexOf('.');
+                if (needsLegacyShortcutAliases
+                    && separator > 0 && entry.Key.Substring(separator + 1).StartsWith("Kb_", StringComparison.Ordinal))
+                {
+                    indexer.SetValue(dataDict, locData, new object[] { entry.Key.Substring(separator + 1) });
+                }
             }
         }
 

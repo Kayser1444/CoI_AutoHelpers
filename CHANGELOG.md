@@ -6,6 +6,14 @@ The project is currently pre-release and unstable.
 
 ## [Unreleased]
 
+- Namespace native shortcut label/tooltip IDs under the owning mod without changing shortcut binding identities. Supply old Kb_ runtime aliases for prefixed bundles on pre-4.3 games; add reusable native/legacy localization and shortcut-handle contracts.
+
+- Give shared settings tabs stable IDs independent of translated titles; retain older forwarding overloads. Recreate the window and current-world registrations on scene changes while preserving selection by ID, preventing duplicate translated tabs and stale world factories after a language change/reload.
+
+- Preserve C# Unicode escapes during translation extraction/sync; native loading exposed five stale AFD English symbol entries. Ignore native source/template exports as locale bundles.
+
+- Support native translation filenames in the authoring tool and legacy runtime locale selection, retaining neutral locale files in unmigrated mods. Reject ambiguous native/legacy file pairs rather than updating the wrong file.
+
 - Make translation preparation offline and agent-driven, with local vanilla terminology hints and French support when that locale exists. Do not apply or synchronize unfinished work automatically; preserve completed values and leave absent locales alone.
 
 - Added an experimental shared game-version selector and dual-build/deploy script. One installed manifest loads the matching 0.8.7d/0.8.8 implementation while handing its original entry type and assembly list to native discovery. Actual native-loader proofs pass on both reference sets; all eight implementation builds and reference checks pass. The owner subsequently confirmed game/save loading on both versions; extensive playtesting remains.

@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using Mafi.Localization;
 using Mafi.Unity.UiToolkit.Component;
 
@@ -11,6 +12,9 @@ namespace CoI.AutoHelpers.Settings
     public sealed class ModSettingsTab
     {
         public string ModId { get; }
+
+        /// <summary>Stable within a mod, independent of translated labels. Old callers use their unique order.</summary>
+        public string TabId { get; }
 
         public LocStrFormatted ModName { get; }
 
@@ -31,9 +35,13 @@ namespace CoI.AutoHelpers.Settings
             int order,
             Func<UiComponent> buildContent,
             string? iconAssetPath = null,
-            string? modIconAssetPath = null)
+            string? modIconAssetPath = null,
+            string? tabId = null)
         {
             ModId = modId ?? string.Empty;
+            TabId = tabId ?? order.ToString(CultureInfo.InvariantCulture);
+            if (string.IsNullOrWhiteSpace(TabId))
+                throw new ArgumentException("Tab ID must be non-empty.", nameof(tabId));
             ModName = modName;
             Title = title;
             Order = order;

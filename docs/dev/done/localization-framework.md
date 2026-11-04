@@ -5,7 +5,39 @@ This document is the single source of truth for CoI AutoHelpers localization.
 It replaces earlier phase-specific docs and records the implemented architecture,
 the original problem statement, and current constraints.
 
-## Problem statement
+## Version scope and native consumers
+
+The splice/rebind architecture below describes the pre-4.3 workaround and the
+remaining unmigrated consumers. It is not required for native 4.3 localization.
+AFD excludes these runtime sources from its 4.3 payload and relies on native mod
+translation registration/merging. Its 93 string IDs are manifest-prefixed; its
+old-game payload still uses this library. No standalone helper mod is introduced.
+
+ATD and BDT now follow that native path with 210 and 211 manifest-prefixed string
+IDs respectively; their older payloads retain splice/rebind. BDT shortcut text IDs
+are prefixed as well, while binding IDs remain unchanged. The old runtime supplies
+unprefixed Kb_ aliases for the game's legacy KbAttribute. Native payloads do not
+use those aliases. ModLocalizationContracts covers typed strings, native shortcuts
+and older-game locale selection; AFD's original pilot tests are retained.
+
+In 4.3, `LocStr` resolves through the registry and follows language changes.
+`LocStrFormatted` and UI that copied its text still capture a value. Keep targeted
+refreshes for those surfaces until verified. `LocStrPrepared` delays formatting
+but does not repaint an existing UI control or retranslate already formatted args.
+
+Legacy locale selection checks the game's `LangInfo.FileName` after an exact
+culture match, before neutral fallback. This supports native `pt_BR.json` and
+`zh_Hans.json` while retaining old neutral files in other mods. Native
+`source.json` and `template.json` exports are not locale bundles and are ignored.
+
+The Python authoring tool supports both filename conventions, rejects ambiguous
+pairs, leaves native export files intact and decodes C# Unicode escapes. Keep the
+agent translation/review workflow; native loading does not replace authoring.
+
+See the consuming AFD repository's `docs/dev/done/localization.md` and
+`docs/test/native-localization-pilot.md` for implementation and verification.
+
+## Historical problem statement
 
 Reference discussion and proposal:
 

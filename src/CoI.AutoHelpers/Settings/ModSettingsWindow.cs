@@ -9,13 +9,12 @@ namespace CoI.AutoHelpers.Settings
     internal sealed class ModSettingsWindow : Window
     {
         private readonly Column m_tabsSlot;
-        private string? m_activeModId;
-        private readonly Dictionary<string, int> m_activeNestedTabOrderByModId =
-            new Dictionary<string, int>();
+        private readonly ModSettingsSelection m_selection;
 
-        public ModSettingsWindow(ModSettingsHostMb host)
+        public ModSettingsWindow(ModSettingsSelection selection)
             : base(ModSettings.Loc("Title", "Mod Settings"), false)
         {
+            m_selection = selection;
             WindowSize(new Px(760f), new Px(720f));
             CloseOnClickOutside();
 
@@ -39,15 +38,15 @@ namespace CoI.AutoHelpers.Settings
             {
                 UiComponent? activeTab = modTabs.ActiveTab.ValueOrNull;
                 if (activeTab != null && modIdByContent.TryGetValue(activeTab, out string modId))
-                    m_activeModId = modId;
+                    m_selection.ActiveModId = modId;
             });
 
-            string? requestedActiveModId = m_activeModId;
+            string? requestedActiveModId = m_selection.ActiveModId;
             bool selectedTabExists = !string.IsNullOrWhiteSpace(requestedActiveModId)
                 && tabs.Any(tab => tab.ModId == requestedActiveModId);
             foreach (var group in tabs.GroupBy(tab => tab.ModId).OrderBy(g => g.Min(tab => tab.Order)))
             {
-                List<ModSettingsTab> modTabEntries = group.OrderBy(tab => tab.Order).ThenBy(tab => tab.Title.Value).ToList();
+                List<ModSettingsTab> modTabEntries = group.OrderBy(tab => tab.Order).ThenBy(tab => tab.TabId, System.StringComparer.Ordinal).ToList();
                 if (modTabEntries.Count == 0)
                     continue;
 
@@ -72,27 +71,27 @@ namespace CoI.AutoHelpers.Settings
         private UiComponent BuildNestedTabs(IReadOnlyList<ModSettingsTab> tabs)
         {
             TabContainer nestedTabs = new TabContainer();
-            var orderByContent = new Dictionary<UiComponent, int>();
+            var idByContent = new Dictionary<UiComponent, string>();
             nestedTabs.OnTabActivate(() =>
             {
                 UiComponent? activeTab = nestedTabs.ActiveTab.ValueOrNull;
-                if (activeTab != null && orderByContent.TryGetValue(activeTab, out int order))
-                    m_activeNestedTabOrderByModId[tabs[0].ModId] = order;
+                if (activeTab != null && idByContent.TryGetValue(activeTab, out string tabId))
+                    m_selection.ActiveTabIdByModId[tabs[0].ModId] = tabId;
             });
 
-            bool hasRememberedTab = m_activeNestedTabOrderByModId.TryGetValue(
-                tabs[0].ModId, out int rememberedOrder)
-                && tabs.Any(tab => tab.Order == rememberedOrder);
+            bool hasRememberedTab = m_selection.ActiveTabIdByModId.TryGetValue(
+                tabs[0].ModId, out string rememberedId)
+                && tabs.Any(tab => tab.TabId == rememberedId);
             foreach (ModSettingsTab tab in tabs)
             {
                 UiComponent content = BuildTabContent(tab);
-                orderByContent[content] = tab.Order;
+                idByContent[content] = tab.TabId;
                 nestedTabs.AddTab(
                     tab.Title,
                     content,
                     tab.IconAssetPath,
                     null,
-                    hasRememberedTab && tab.Order == rememberedOrder,
+                    hasRememberedTab && tab.TabId == rememberedId,
                     false);
             }
             return nestedTabs;

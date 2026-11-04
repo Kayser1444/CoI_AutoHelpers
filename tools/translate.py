@@ -104,6 +104,14 @@ def parse_loc_strings(cs_path: Path) -> list[tuple[str, str, str | None]]:
                 elif content[pos] == '\\':
                     if pos + 1 < length:
                         esc = content[pos+1]
+                        if esc in ('u', 'U'):
+                            width = 4 if esc == 'u' else 8
+                            digits = content[pos+2:pos+2+width]
+                            if len(digits) != width or any(c not in '0123456789abcdefABCDEF' for c in digits):
+                                raise ValueError(f"Invalid C# Unicode escape at {pos}")
+                            parts.append(chr(int(digits, 16)))
+                            pos += 2 + width
+                            continue
                         if esc == '"':
                             parts.append('"')
                         elif esc == '\\':
@@ -228,6 +236,15 @@ def write_translation_json(path: Path, entries: list[list[str]]) -> None:
         f.write("\r\n".join(lines))
 
 
+def translation_path(translations_dir: Path, lang: str) -> Path:
+    """Use an existing native filename, retaining legacy filenames in unmigrated mods."""
+    native = translations_dir / VANILLA_LANG_MAP.get(lang, f"{lang}.json")
+    legacy = translations_dir / f"{lang}.json"
+    if native != legacy and native.exists() and legacy.exists():
+        raise ValueError(f"Ambiguous locale {lang}: keep only {native.name} or {legacy.name}")
+    return native if native.exists() else legacy
+
+
 def load_source_strings(translations_dir: Path) -> dict[str, str]:
     """Load the English source values used for the last completed translation pass."""
     path = translations_dir / SOURCE_STRINGS_FILENAME
@@ -247,7 +264,7 @@ def update_source_strings(mod_dir: Path) -> None:
     source_strings = load_source_strings(translations_dir)
     translations = {}
     for lang in SUPPORTED_LANGS:
-        lang_path = translations_dir / f"{lang}.json"
+        lang_path = translation_path(translations_dir, lang)
         if not lang_path.exists():
             return
         translations[lang] = translation_to_dict(load_translation_json(lang_path))
@@ -430,7 +447,7 @@ def cmd_extract(mod_dir: Path, output: Path | None) -> None:
                 entry[lang] = None
                 needs_any = True
                 continue
-            lang_path = translations_dir / f"{lang}.json"
+            lang_path = translation_path(translations_dir, lang)
             if not lang_path.exists():
                 entry[lang] = None
                 needs_any = True
@@ -517,7 +534,7 @@ def cmd_apply(mod_dir: Path, input_path: Path | None) -> None:
     translations_dir = mod_dir / "translations"
 
     for lang in SUPPORTED_LANGS:
-        lang_path = translations_dir / f"{lang}.json"
+        lang_path = translation_path(translations_dir, lang)
         if not lang_path.exists():
             print(f"Warning: {lang}.json not found, skipping")
             continue
@@ -559,8 +576,12 @@ def cmd_sync(mod_dir: Path) -> None:
     cs_keys = [(k, v) for k, v, _ in loc_strings]
     translations_dir = mod_dir / "translations"
 
+    # Validate aliases before writing, and leave native authoring exports intact.
+    for lang in SUPPORTED_LANGS:
+        translation_path(translations_dir, lang)
+
     for lang_file in sorted(translations_dir.glob("*.json")):
-        if lang_file.name.startswith("."):
+        if lang_file.name.startswith(".") or lang_file.name in {"source.json", "template.json"}:
             continue
 
         lang_entries = load_translation_json(lang_file)
@@ -606,7 +627,7 @@ def cmd_status(mod_dir: Path) -> None:
         print(f"  English source changes awaiting translation: {len(changed_source_keys)}")
 
     for lang in SUPPORTED_LANGS:
-        lang_path = translations_dir / f"{lang}.json"
+        lang_path = translation_path(translations_dir, lang)
         if not lang_path.exists():
             print(f"  {lang:<6} {'[file missing]':>12}")
             continue

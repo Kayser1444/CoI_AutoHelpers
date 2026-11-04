@@ -73,7 +73,7 @@ namespace CoI.AutoHelpers.Localization
                 return new ModTranslationsApplyResult(currentCulture, 0, CreateEmptyRebindResult(), diagnostics);
             }
 
-            TranslationBundle? selectedBundle = SelectBestBundle(loadResult.Bundles, desiredCulture);
+            TranslationBundle? selectedBundle = SelectBestBundle(loadResult.Bundles, desiredCulture, ResolveCurrentLanguageField("FileName"));
             if (selectedBundle == null)
             {
                 diagnostics.Add(new TranslationDiagnostic(
@@ -139,12 +139,21 @@ namespace CoI.AutoHelpers.Localization
             }
         }
 
-        private static TranslationBundle? SelectBestBundle(IReadOnlyList<TranslationBundle> bundles, string desiredCulture)
+        private static TranslationBundle? SelectBestBundle(IReadOnlyList<TranslationBundle> bundles, string desiredCulture, string? fileName)
         {
             TranslationBundle? exact = FindLocaleMatch(bundles, desiredCulture);
             if (exact != null)
             {
                 return exact;
+            }
+
+            // Use the game's filename as well as its culture: pt_BR and zh_Hans
+            // are native file stems, not culture IDs. Keep neutral legacy files working.
+            if (!string.IsNullOrEmpty(fileName))
+            {
+                TranslationBundle? nativeFile = FindLocaleMatch(bundles, System.IO.Path.GetFileNameWithoutExtension(fileName));
+                if (nativeFile != null)
+                    return nativeFile;
             }
 
             int separatorIndex = desiredCulture.IndexOf('-');
@@ -186,7 +195,9 @@ namespace CoI.AutoHelpers.Localization
             return null;
         }
 
-        private static string? ResolveCurrentCultureCode()
+        private static string? ResolveCurrentCultureCode() => ResolveCurrentLanguageField("CultureInfoId");
+
+        private static string? ResolveCurrentLanguageField(string fieldName)
         {
             Type? localizationManagerType = Type.GetType("Mafi.Localization.LocalizationManager, Mafi", throwOnError: false);
             if (localizationManagerType == null)
@@ -208,15 +219,15 @@ namespace CoI.AutoHelpers.Localization
                 return null;
             }
 
-            FieldInfo? cultureInfoIdField = currentLangInfo.GetType().GetField(
-                "CultureInfoId",
+            FieldInfo? languageField = currentLangInfo.GetType().GetField(
+                fieldName,
                 BindingFlags.Public | BindingFlags.Instance);
-            if (cultureInfoIdField == null)
+            if (languageField == null)
             {
                 return null;
             }
 
-            return cultureInfoIdField.GetValue(currentLangInfo) as string;
+            return languageField.GetValue(currentLangInfo) as string;
         }
     }
 }

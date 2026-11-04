@@ -41,7 +41,9 @@ namespace CoI.AutoHelpers.Localization
 
             string[] jsonFiles = Array.FindAll(
                 Directory.GetFiles(translationsDirectory, "*.json", SearchOption.TopDirectoryOnly),
-                filePath => !Path.GetFileName(filePath).StartsWith(".", StringComparison.Ordinal));
+                filePath => !Path.GetFileName(filePath).StartsWith(".", StringComparison.Ordinal)
+                    && !string.Equals(Path.GetFileName(filePath), "source.json", StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(Path.GetFileName(filePath), "template.json", StringComparison.OrdinalIgnoreCase));
             Array.Sort(jsonFiles, StringComparer.OrdinalIgnoreCase);
 
             foreach (string filePath in jsonFiles)

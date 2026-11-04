@@ -15,7 +15,8 @@ namespace CoI.AutoHelpers.Settings
     {
         private const string HUD_ICON = "Assets/Base/Terrain/Surfaces/Decals/Alphabet/M.png";
 
-        private readonly List<ModSettingsTab> m_tabs = new List<ModSettingsTab>();
+        private readonly ModSettingsTabs m_tabs = new ModSettingsTabs();
+        private readonly ModSettingsSelection m_selection = new ModSettingsSelection();
 
         private HudController? m_hudController;
         private UiRoot? m_uiRoot;
@@ -32,8 +33,16 @@ namespace CoI.AutoHelpers.Settings
             UiRoot uiRoot,
             IRootEscapeManager escapeManager)
         {
-            if (m_hudController != hudController)
+            if (m_hudController != hudController || m_uiRoot != uiRoot || m_escapeManager != escapeManager)
             {
+                // This host survives scene loads, but its window and factories do not.
+                // Detach using the OLD escape manager before changing scene references.
+                ClearEscapeHandler();
+                m_window?.CloseNoFade();
+                m_window?.Clear();
+                m_window = null;
+                m_tabs.Clear();
+                StopAllCoroutines();
                 m_hudController = hudController;
                 m_uiRoot = uiRoot;
                 m_escapeManager = escapeManager;
@@ -46,7 +55,7 @@ namespace CoI.AutoHelpers.Settings
 
             if (m_window == null)
             {
-                m_window = new ModSettingsWindow(this);
+                m_window = new ModSettingsWindow(m_selection);
                 m_window.OnCloseStart += _ =>
                 {
                     m_windowOpen = false;
@@ -66,23 +75,16 @@ namespace CoI.AutoHelpers.Settings
             if (tab == null)
                 return;
 
-            for (int i = m_tabs.Count - 1; i >= 0; i--)
-            {
-                ModSettingsTab existing = m_tabs[i];
-                if (existing.ModId == tab.ModId && existing.Title.Value == tab.Title.Value)
-                    m_tabs.RemoveAt(i);
-            }
+            m_tabs.Register(tab);
+            m_window?.RebuildTabs(m_tabs.Items);
+        }
 
-            m_tabs.Add(tab);
-            m_tabs.Sort((a, b) =>
-            {
-                int byOrder = a.Order.CompareTo(b.Order);
-                if (byOrder != 0)
-                    return byOrder;
-                return string.Compare(a.Title.Value, b.Title.Value, StringComparison.OrdinalIgnoreCase);
-            });
-
-            m_window?.RebuildTabs(m_tabs);
+        // Primitive arguments cross the private source-included helper assemblies.
+        public void RegisterExternalTab(
+            string modId, string tabId, LocStrFormatted modName, LocStrFormatted title,
+            int order, Func<UiComponent> buildContent, string? iconAssetPath, string? modIconAssetPath)
+        {
+            RegisterTab(new ModSettingsTab(modId, modName, title, order, buildContent, iconAssetPath, modIconAssetPath, tabId));
         }
 
         public void RegisterExternalTab(
@@ -131,7 +133,7 @@ namespace CoI.AutoHelpers.Settings
                 return;
             }
 
-            m_window.RebuildTabs(m_tabs);
+            m_window.RebuildTabs(m_tabs.Items);
             m_window.Open(m_uiRoot);
             m_window.MakeMovable();
             m_windowOpen = true;
@@ -150,6 +152,33 @@ namespace CoI.AutoHelpers.Settings
             ClearEscapeHandler();
             return true;
         }
+
+#if DEBUG
+        public string DebugInspect(bool open) => DebugInspect(open, string.Empty);
+
+        public string DebugInspect(bool open, string modId)
+        {
+            if (!string.IsNullOrEmpty(modId)) m_selection.ActiveModId = modId;
+            if (open && !m_windowOpen) ToggleWindow();
+            else if (open) m_window?.RebuildTabs(m_tabs.Items);
+            var result = new System.Text.StringBuilder();
+            result.AppendLine("[AH_SETTINGS] culture=" + LocalizationManager.CurrentLangInfo.CultureInfoId
+                + "; host=" + GetType().Assembly.GetName().Name
+                + "; window=" + (m_window == null ? "none" : System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(m_window).ToString())
+                + "; open=" + m_windowOpen + "; count=" + m_tabs.Items.Count);
+            foreach (ModSettingsTab tab in m_tabs.Items)
+                result.AppendLine("TAB " + tab.ModId + "/" + tab.TabId + " | " + tab.ModName.Value + " | " + tab.Title.Value);
+            if (m_window != null) AppendText(m_window.RootElement, result);
+            return result.ToString();
+        }
+
+        private static void AppendText(UnityEngine.UIElements.VisualElement element, System.Text.StringBuilder result)
+        {
+            if (element is UnityEngine.UIElements.TextElement text && !string.IsNullOrEmpty(text.text))
+                result.AppendLine("TEXT " + text.text.Replace("\n", " ").Replace("\r", " "));
+            foreach (UnityEngine.UIElements.VisualElement child in element.Children()) AppendText(child, result);
+        }
+#endif
 
         private void Update()
         {

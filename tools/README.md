@@ -32,3 +32,10 @@ complete first. Do not rerun `run` or `extract` while editing a work order: they
 replace it. Use `translate` to refresh references without discarding translations.
 No API keys or network access are required. `glossary` generates optional local
 reference files from the installed game's translations.
+
+Native locale filenames (`pt_BR.json`, `zh_Hans.json`) are supported alongside
+legacy filenames (`pt.json`, `zh.json`) in unmigrated mods. Keep only one file
+per locale: authoring commands reject ambiguous pairs. Work orders continue to
+use `pt` and `zh` as their locale fields. Native `source.json` and `template.json`
+exports are authoring inputs and are left intact by `sync`. C# Unicode escapes
+are decoded before extraction so symbol text is preserved.
