@@ -6,6 +6,8 @@ The project is currently pre-release and unstable.
 
 ## [Unreleased]
 
+- Added `ah_load_game <saveName> [gameName]` for console and Web API save loading, with pending-save and scene-transition guards, shared registration across consuming mods, and offline command contracts.
+
 - Namespace native shortcut label/tooltip IDs under the owning mod without changing shortcut binding identities. Supply old Kb_ runtime aliases for prefixed bundles on pre-4.3 games; add reusable native/legacy localization and shortcut-handle contracts.
 
 - Give shared settings tabs stable IDs independent of translated titles; retain older forwarding overloads. Recreate the window and current-world registrations on scene changes while preserving selection by ID, preventing duplicate translated tabs and stale world factories after a language change/reload.

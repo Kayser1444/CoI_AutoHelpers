@@ -54,11 +54,11 @@ Captain of Industry mods can run into assembly loading conflicts if several mods
 - Logging: `ModLogger` (prefix wrapper + startup banner), `ModConsoleLogger` (debug-only `Log.LogReceived` mirror), `ModDebugHelpers` (debug-only `also_log_to_console` auto-registration)
 - Settings: shared `ModSettings` window with HUD button and `Alt+M` shortcut; `ModSettingsTab` registration API; multi-mod coordination via a shared named game object
 - Persistence: `ModSaveLifecycle`, save-detached vanilla attachment management, JSON state storage abstractions (`IModStateJsonStore`, `ModStateJsonStores`), `IModStateJsonStore` vanilla config-backed storage
+- Console: [`ah_load_game`](docs/modders/save-loading-command.md) loads a named save from the console or through the native Web API's `GameConsoleCmd`
 
 ### Planned placeholders
 
 - Attribute-driven metadata
-- Console command helpers
 
 ## Design principles
 

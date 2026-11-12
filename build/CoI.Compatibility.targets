@@ -12,6 +12,8 @@
     </PropertyGroup>
   </Target>
   <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)..\src\CoI.AutoHelpers\Console\*.cs"
+             Link="CoI.AutoHelpers\Console\%(Filename)%(Extension)" />
     <Compile Include="$(MSBuildThisFileDirectory)..\src\CoI.AutoHelpers\Compatibility\*.cs"
              Link="CoI.AutoHelpers\Compatibility\%(Filename)%(Extension)" />
   </ItemGroup>
