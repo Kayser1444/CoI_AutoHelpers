@@ -17,13 +17,12 @@ internal sealed class PreferenceStore
     private bool m_dirty;
     private readonly string m_session;
 
-    private static string CurrentSession()
+    // CoI reuses the loaded mod assembly when switching worlds, but creates a new store.
+    private static readonly string s_launchId = CreateLaunchId();
+
+    private static string CreateLaunchId()
     {
-        try
-        {
-            using var process = System.Diagnostics.Process.GetCurrentProcess();
-            return process.Id + "-" + process.StartTime.ToUniversalTime().Ticks;
-        }
+        try { return Guid.NewGuid().ToString("N"); }
         catch (Exception) { return ""; } // No reliable restart check. Never delete in this case.
     }
 
@@ -102,7 +101,7 @@ internal sealed class PreferenceStore
 
     internal PreferenceStore(string modId, Func<string, string?> read, Action<string, string?> write, Action flush, string? session = null)
     {
-        m_session = session ?? CurrentSession();
+        m_session = session ?? s_launchId;
         m_prefix = modId + ".";
         m_read = read;
         m_write = write;

@@ -6,6 +6,8 @@ The project is currently pre-release and unstable.
 
 ## [Unreleased]
 
+- Use a static GUID to identify each game launch during preference migration. Existing migration receipts remain valid.
+
 - Remove the migrated external settings file only after a later game launch verifies the file, imported preferences and reset markers.
 
 - Add opt-in PlayerPrefs migration, new-world overrides and reset controls for mod settings.

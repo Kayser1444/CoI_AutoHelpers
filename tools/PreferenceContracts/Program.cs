@@ -33,16 +33,15 @@ prefs.Flush();
 Check(1, flushes);
 Console.WriteLine("Preference migration, validation, scope, reset and world precedence checks passed.");
 
-// Each scenario owns exactly one temporary legacy file. Changing session
-// IDs models a process restart, as opposed to loading another save.
-foreach (string scenario in new[] { "normal", "edit", "reset", "lost", "marker", "modified", "invalid", "empty", "droppedValue", "writeFailure" })
+// Recreate the store for each world. Inject a different ID only to simulate restarting the game.
+foreach (string scenario in new[] { "normal", "oldReceipt", "edit", "reset", "lost", "marker", "modified", "invalid", "empty", "droppedValue", "writeFailure" })
 {
     string file = Path.GetTempFileName();
     try
     {
         File.WriteAllText(file, "{}");
         data.Clear();
-        PreferenceStore Start(string session)
+        PreferenceStore Start(string? session = null)
         {
             var store = new PreferenceStore("Test", data.GetValueOrDefault,
                 (key, value) =>
@@ -60,19 +59,27 @@ foreach (string scenario in new[] { "normal", "edit", "reset", "lost", "marker",
             store.Flush();
             return store;
         }
-        var first = Start("first");
+        var first = Start();
         Check(true, File.Exists(file));
+        if (scenario == "normal")
+            Check(true, Guid.TryParseExact(data["Test.LegacyImport"].Split('|')[0], "N", out _));
         if (scenario == "edit") first.Set("days", true, 24, 30);
         if (scenario == "reset") first.Set("days", true, 30, 30);
         first.Flush();
-        Start("first");
+        Start();
         Check(true, File.Exists(file));
+        if (scenario == "oldReceipt")
+        {
+            // BDT 0.15.0 recorded the game process ID and start time.
+            string receipt = data["Test.LegacyImport"];
+            data["Test.LegacyImport"] = "1234-638950000000000000" + receipt.Substring(receipt.IndexOf('|'));
+        }
         if (scenario == "lost") data.Remove("Test.NewWorld.days");
         if (scenario == "marker") data.Remove("Test.Player.glow.migrated");
         if (scenario == "modified") File.WriteAllText(file, "{ }");
         if (scenario == "writeFailure") data.Clear();
-        var second = Start("next");
-        Check(scenario is not ("normal" or "edit" or "reset"), File.Exists(file));
+        var second = scenario == "oldReceipt" ? Start() : Start("next");
+        Check(scenario is not ("normal" or "oldReceipt" or "edit" or "reset"), File.Exists(file));
         if (scenario == "reset") Check(30, second.Import("days", true, 30, _ => true, 8, null, false));
         if (scenario == "edit") Check("24", data["Test.NewWorld.days"]);
     }
