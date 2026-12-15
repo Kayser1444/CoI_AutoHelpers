@@ -6,6 +6,8 @@ The project is currently pre-release and unstable.
 
 ## [Unreleased]
 
+- Remove the migrated external settings file only after a later game launch verifies the file, imported preferences and reset markers.
+
 - Add opt-in PlayerPrefs migration, new-world overrides and reset controls for mod settings.
 
 - Added `ah_load_game <saveName> [gameName]` for console and Web API save loading, with pending-save and scene-transition guards, shared registration across consuming mods, and offline command contracts.

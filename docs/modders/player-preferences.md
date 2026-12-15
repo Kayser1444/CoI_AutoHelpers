@@ -9,6 +9,15 @@ World defaults use a separate namespace and seed new worlds through SeedWorld.
 Use Set for user changes and Flush after a batch. Reset by setting the factory
 value. The migration flag prevents reimport from an old file after reset.
 
+For migration from an external ModConfigs file, check `NeedsLegacyImport`,
+read the JSON once and call `BeginLegacyImport(json)` before importing its
+values. Call `FinishLegacyImport(path, warn)` before flushing. Each store
+represents one world load. The store records a digest of the file, the
+participating values and their reset markers. Edits through `Set` and `Flush`
+update the expected values. Cleanup requires a different game process with
+matching preferences and an unchanged file. Failed verification retains
+the original. Never pass a shipped config or a mod-root file to this API.
+
 Register a ModSettingsTab for each scope under the same mod ID. AddReset
 observes a row and obtains its current reset target when hovered. ConfirmReset
 requires a second click before applying a bulk reset. Keep game-specific

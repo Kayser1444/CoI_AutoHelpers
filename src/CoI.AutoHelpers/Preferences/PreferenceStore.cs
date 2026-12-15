@@ -1,5 +1,9 @@
 using System;
 using System.Globalization;
+using System.Collections.Generic;
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace CoI.AutoHelpers.Preferences;
 
@@ -11,9 +15,94 @@ internal sealed class PreferenceStore
     private readonly Action<string, string?> m_write;
     private readonly Action m_flush;
     private bool m_dirty;
+    private readonly string m_session;
 
-    internal PreferenceStore(string modId, Func<string, string?> read, Action<string, string?> write, Action flush)
+    private static string CurrentSession()
     {
+        try
+        {
+            using var process = System.Diagnostics.Process.GetCurrentProcess();
+            return process.Id + "-" + process.StartTime.ToUniversalTime().Ticks;
+        }
+        catch (Exception) { return ""; } // No reliable restart check. Never delete in this case.
+    }
+
+    private readonly List<string> m_importKeys = new();
+    private string? m_fileHash;
+    private string? m_receipt;
+    private bool m_invalidImport;
+    private bool m_collecting;
+
+    private string ReceiptKey => m_prefix + "LegacyImport";
+
+    internal bool NeedsLegacyImport => m_read(ReceiptKey) != "done";
+
+    private static string Digest(string text)
+    {
+        using var sha = SHA256.Create();
+        return Convert.ToBase64String(sha.ComputeHash(Encoding.UTF8.GetBytes(text)));
+    }
+
+    // Only the external ModConfigs file is eligible. Keep it until a separate game
+    // process has observed the exact values, including intentional factory resets.
+    internal void BeginLegacyImport(string json)
+    {
+        m_fileHash = Digest(json);
+        m_receipt = m_read(ReceiptKey);
+        m_collecting = true;
+    }
+
+    private string Snapshot()
+    {
+        var sb = new StringBuilder();
+        foreach (string key in m_importKeys)
+        {
+            string? value = m_read(key);
+            sb.Append(key).Append('=').Append(value?.Length ?? -1).Append(':').Append(value)
+                .Append('/').Append(m_read(key + ".migrated")).AppendLine();
+        }
+        return Digest(sb.ToString());
+    }
+
+    internal void FinishLegacyImport(string path, Action<string> warn)
+    {
+        m_collecting = false;
+        if (m_fileHash == null) return;
+        if (m_invalidImport || m_importKeys.Count == 0 || m_session.Length == 0)
+        {
+            warn("Incomplete legacy settings migration. Retaining " + path);
+            m_fileHash = null;
+            return;
+        }
+        if (m_receipt != null)
+        {
+            if (m_receipt == "done") { m_fileHash = null; return; }
+            var parts = m_receipt.Split('|');
+            if (parts.Length != 3 || string.IsNullOrEmpty(parts[0]) || parts[1] != m_fileHash || parts[2] != Snapshot())
+            {
+                warn("Legacy file or imported preferences changed unexpectedly. Retaining " + path);
+                m_fileHash = null;
+                return;
+            }
+            if (parts[0] == m_session) return;
+            try
+            {
+                if (Digest(File.ReadAllText(path)) != m_fileHash) return;
+                File.Delete(path);
+                Write(ReceiptKey, "done");
+            }
+            catch (Exception ex) { warn("Could not remove migrated settings: " + ex.Message); }
+            finally { m_fileHash = null; }
+            return;
+        }
+        SaveReceipt();
+    }
+
+    private void SaveReceipt() => Write(ReceiptKey, m_session + "|" + m_fileHash + "|" + Snapshot());
+
+    internal PreferenceStore(string modId, Func<string, string?> read, Action<string, string?> write, Action flush, string? session = null)
+    {
+        m_session = session ?? CurrentSession();
         m_prefix = modId + ".";
         m_read = read;
         m_write = write;
@@ -29,8 +118,19 @@ internal sealed class PreferenceStore
     {
         string key = Key(name, worldDefault);
         object? stored = Decode(m_read(key), factory);
+        if (m_collecting && legacy != null)
+        {
+            m_importKeys.Add(key);
+            if (Normalize(legacy, factory) is not object old || !valid(old) ||
+                (m_receipt != null && m_read(key + ".migrated") != "1") ||
+                (m_read(key) != null && (stored == null || !valid(stored))))
+                m_invalidImport = true;
+        }
         if (stored != null && valid(stored))
+        {
+            if (m_collecting && legacy != null && m_receipt == null) Write(key + ".migrated", "1");
             return stored;
+        }
         if (m_read(key + ".migrated") != null)
             return factory;
 
@@ -55,7 +155,9 @@ internal sealed class PreferenceStore
     internal void Set(string name, bool worldDefault, object value, object factory)
     {
         string key = Key(name, worldDefault);
-        Write(key, Equals(factory, value) ? null : Convert.ToString(value, CultureInfo.InvariantCulture));
+        string? text = Equals(factory, value) ? null : Convert.ToString(value, CultureInfo.InvariantCulture);
+        Write(key, text);
+        if (m_read(key) != text) return;
         Write(key + ".migrated", "1");
     }
 
@@ -63,12 +165,20 @@ internal sealed class PreferenceStore
     {
         if (m_read(key) == value) return;
         m_write(key, value);
+        if (m_fileHash != null && m_read(key) != value)
+        {
+            // A partial write must never produce a valid cleanup receipt.
+            m_invalidImport = true;
+            if (!m_collecting) m_fileHash = null;
+        }
         m_dirty = true;
     }
 
     internal void Flush()
     {
         if (!m_dirty) return;
+        // User edits and resets made between import and exit supersede original values.
+        if (m_fileHash != null && !m_collecting) SaveReceipt();
         m_flush();
         m_dirty = false;
     }

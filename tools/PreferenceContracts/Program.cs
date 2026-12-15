@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Collections.Generic;
 using CoI.AutoHelpers.Preferences;
 
@@ -31,3 +32,50 @@ prefs.Flush();
 prefs.Flush();
 Check(1, flushes);
 Console.WriteLine("Preference migration, validation, scope, reset and world precedence checks passed.");
+
+// Each scenario owns exactly one temporary legacy file. Changing session
+// IDs models a process restart, as opposed to loading another save.
+foreach (string scenario in new[] { "normal", "edit", "reset", "lost", "marker", "modified", "invalid", "empty", "droppedValue", "writeFailure" })
+{
+    string file = Path.GetTempFileName();
+    try
+    {
+        File.WriteAllText(file, "{}");
+        data.Clear();
+        PreferenceStore Start(string session)
+        {
+            var store = new PreferenceStore("Test", data.GetValueOrDefault,
+                (key, value) =>
+                {
+                    if (scenario == "droppedValue" && key == "Test.NewWorld.days") return;
+                    if (value == null) data.Remove(key); else data[key] = value;
+                }, () => {}, session);
+            store.BeginLegacyImport(File.ReadAllText(file));
+            if (scenario != "empty")
+            {
+                store.Import("days", true, 30, v => (int)v > 0, scenario == "invalid" ? -1 : 8, null, false);
+                store.Import("glow", false, false, _ => true, true, null, false);
+            }
+            store.FinishLegacyImport(file, _ => {});
+            store.Flush();
+            return store;
+        }
+        var first = Start("first");
+        Check(true, File.Exists(file));
+        if (scenario == "edit") first.Set("days", true, 24, 30);
+        if (scenario == "reset") first.Set("days", true, 30, 30);
+        first.Flush();
+        Start("first");
+        Check(true, File.Exists(file));
+        if (scenario == "lost") data.Remove("Test.NewWorld.days");
+        if (scenario == "marker") data.Remove("Test.Player.glow.migrated");
+        if (scenario == "modified") File.WriteAllText(file, "{ }");
+        if (scenario == "writeFailure") data.Clear();
+        var second = Start("next");
+        Check(scenario is not ("normal" or "edit" or "reset"), File.Exists(file));
+        if (scenario == "reset") Check(30, second.Import("days", true, 30, _ => true, 8, null, false));
+        if (scenario == "edit") Check("24", data["Test.NewWorld.days"]);
+    }
+    finally { File.Delete(file); }
+}
+Console.WriteLine("Deferred cleanup and recovery checks passed.");
