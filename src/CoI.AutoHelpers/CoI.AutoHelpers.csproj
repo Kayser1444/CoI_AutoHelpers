@@ -24,6 +24,7 @@ released Captain of Industry mods should still consume the helper as source.
   <ItemGroup>
     <Compile Include="Localization\**\*.cs" />
     <Compile Include="Logging\**\*.cs" />
+    <Compile Include="Preferences\**\*.cs" />
     <Compile Include="Persistence\**\*.cs" />
     <Compile Include="Runtime\**\*.cs" />
     <Compile Include="VanillaAttachments\**\*.cs" />
@@ -43,6 +44,10 @@ released Captain of Industry mods should still consume the helper as source.
     </Reference>
     <Reference Include="Mafi.Unity">
       <HintPath>$(CaptainIndustryManagedPath)\Mafi.Unity.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UIElementsModule">
+      <HintPath>$(CaptainIndustryManagedPath)\UnityEngine.UIElementsModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="UnityEngine.CoreModule">

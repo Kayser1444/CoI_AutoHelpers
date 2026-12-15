@@ -6,6 +6,8 @@ The project is currently pre-release and unstable.
 
 ## [Unreleased]
 
+- Add opt-in PlayerPrefs migration, new-world overrides and reset controls for mod settings.
+
 - Added `ah_load_game <saveName> [gameName]` for console and Web API save loading, with pending-save and scene-transition guards, shared registration across consuming mods, and offline command contracts.
 
 - Namespace native shortcut label/tooltip IDs under the owning mod without changing shortcut binding identities. Supply old Kb_ runtime aliases for prefixed bundles on pre-4.3 games; add reusable native/legacy localization and shortcut-handle contracts.
