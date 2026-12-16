@@ -6,13 +6,21 @@ The project is currently pre-release and unstable.
 
 ## [Unreleased]
 
+- Share one Steam Cloud file across participating mods. Merge validated PlayerPrefs and new world defaults per key, including resets, with a local opt-out and an offline fallback.
+- Support finite floating-point preferences and optional deferred import markers.
+- Include a separate development-only two-mod Steam Cloud experiment and offline sync tests.
+
 - Use a static GUID to identify each game launch during preference migration. Existing migration receipts remain valid.
 
 - Remove the migrated external settings file only after a later game launch verifies the file, imported preferences and reset markers.
 
 - Add opt-in PlayerPrefs migration, new-world overrides and reset controls for mod settings.
 
+- Add shared file storage for global mod settings under the game data root, with atomic writes and migration that preserves an existing destination.
+
 - Added `ah_load_game <saveName> [gameName]` for console and Web API save loading, with pending-save and scene-transition guards, shared registration across consuming mods, and offline command contracts.
+
+- Require the Update 4.3 API for maintained mods. Retire the version selector and dual-version package tooling.
 
 - Namespace native shortcut label/tooltip IDs under the owning mod without changing shortcut binding identities. Supply old Kb_ runtime aliases for prefixed bundles on pre-4.3 games; add reusable native/legacy localization and shortcut-handle contracts.
 

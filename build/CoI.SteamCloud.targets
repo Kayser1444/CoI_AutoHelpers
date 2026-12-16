@@ -1,0 +1,8 @@
+<Project>
+  <ItemGroup>
+    <Reference Include="Facepunch.Steamworks.Win64" Private="false"
+               HintPath="$(CaptainIndustryManagedPath)\Facepunch.Steamworks.Win64.dll" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\src\CoI.AutoHelpers\SteamCloud\*.cs"
+             Link="CoI.AutoHelpers\SteamCloud\%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

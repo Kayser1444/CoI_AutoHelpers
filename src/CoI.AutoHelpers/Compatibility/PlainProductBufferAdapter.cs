@@ -13,12 +13,7 @@ namespace CoI.AutoHelpers.Compatibility;
 /// Derived buffers remain responsible for moving and accounting for their product.
 /// </summary>
 public abstract class PlainProductBufferAdapter :
-// PRE_4_3_COMPAT: legacy branches/API guards only; remove after Update 5 or when pre-4.3 support ends.
-#if COI_UPDATE_4_3
     IPlainProductBuffer
-#else
-    IProductBuffer
-#endif
 {
     public abstract ProductProto Product { get; }
     public abstract Quantity Capacity { get; }
@@ -27,7 +22,6 @@ public abstract class PlainProductBufferAdapter :
     public abstract Quantity StoreAsMuchAs(Quantity quantity);
     public abstract Quantity RemoveAsMuchAs(Quantity quantity);
 
-#if COI_UPDATE_4_3
     public IPlainProductBuffer AsPlainBuffer() => this;
     public virtual bool CanStore(ProductProto product, Quantity quantity) =>
         product == Product && quantity <= UsableCapacity;
@@ -71,5 +65,4 @@ public abstract class PlainProductBufferAdapter :
         Quantity accepted = available - target.AsPlainBuffer().StoreAsMuchAs(available, doNotReport);
         return RemoveAsMuchAs(accepted);
     }
-#endif
 }

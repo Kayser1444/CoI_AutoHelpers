@@ -1,0 +1,12 @@
+<Project>
+  <PropertyGroup Condition="'$(AssemblyName)' == 'DesignerToolkit'">
+    <DefineConstants>$(DefineConstants);CLOUD_POC_BDT</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(AssemblyName)' == 'AutoForestryDesignations'">
+    <DefineConstants>$(DefineConstants);CLOUD_POC_AFD</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Probe.cs;$(MSBuildThisFileDirectory)SteamWrite.cs"
+             Link="CoI.AutoHelpers\SteamCloudPoc\%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

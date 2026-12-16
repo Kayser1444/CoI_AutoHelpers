@@ -27,6 +27,7 @@ released Captain of Industry mods should still consume the helper as source.
     <Compile Include="Preferences\**\*.cs" />
     <Compile Include="Persistence\**\*.cs" />
     <Compile Include="Runtime\**\*.cs" />
+    <Compile Include="Settings\ModSettingsFile.cs" />
     <Compile Include="VanillaAttachments\**\*.cs" />
   </ItemGroup>
 
@@ -57,4 +58,5 @@ released Captain of Industry mods should still consume the helper as source.
   </ItemGroup>
 
   <Import Project="..\..\build\CoI.Compatibility.targets" />
+  <Import Project="..\..\build\CoI.SteamCloud.targets" />
 </Project>

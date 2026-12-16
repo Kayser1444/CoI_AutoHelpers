@@ -8,7 +8,7 @@ using System.Text;
 namespace CoI.AutoHelpers.Preferences;
 
 /// <summary>Separate personal values from overrides that seed newly created worlds.</summary>
-internal sealed class PreferenceStore
+internal sealed partial class PreferenceStore
 {
     private readonly string m_prefix;
     private readonly Func<string, string?> m_read;
@@ -113,7 +113,14 @@ internal sealed class PreferenceStore
 
     // Mark imports per key. A reset must survive reopening a legacy save or settings file.
     internal object Import(string name, bool worldDefault, object factory, Func<object, bool> valid,
-        object? legacy, object? saved, bool existingWorld)
+        object? legacy, object? saved, bool existingWorld, bool markMissing = true)
+    {
+        var local = ImportLocal(name, worldDefault, factory, valid, legacy, saved, existingWorld, markMissing);
+        return MergePreference(Key(name, worldDefault), local, factory, valid);
+    }
+
+    private object ImportLocal(string name, bool worldDefault, object factory, Func<object, bool> valid,
+        object? legacy, object? saved, bool existingWorld, bool markMissing)
     {
         string key = Key(name, worldDefault);
         object? stored = Decode(m_read(key), factory);
@@ -139,12 +146,12 @@ internal sealed class PreferenceStore
 
         if (candidate != null && valid(candidate))
         {
-            Set(name, worldDefault, candidate, factory);
+            Store(key, candidate, factory);
             return candidate;
         }
         // Starting a fresh game first must not preempt a later import from an existing save.
-        if (worldDefault || existingWorld)
-            Set(name, worldDefault, factory, factory);
+        if (markMissing && (worldDefault || existingWorld))
+            Store(key, factory, factory);
         return factory;
     }
 
@@ -154,7 +161,18 @@ internal sealed class PreferenceStore
     internal void Set(string name, bool worldDefault, object value, object factory)
     {
         string key = Key(name, worldDefault);
-        string? text = Equals(factory, value) ? null : Convert.ToString(value, CultureInfo.InvariantCulture);
+        string? previous = m_read(key);
+        Store(key, value, factory);
+        if (previous != m_read(key)) RecordEdit(key);
+    }
+
+    private void Store(string key, object value, object factory)
+    {
+        if (value is float number && !Finite(number))
+            throw new ArgumentOutOfRangeException(nameof(value));
+        string? text = Equals(factory, value) ? null :
+            value is float f ? f.ToString("R", CultureInfo.InvariantCulture) :
+            Convert.ToString(value, CultureInfo.InvariantCulture);
         Write(key, text);
         if (m_read(key) != text) return;
         Write(key + ".migrated", "1");
@@ -182,8 +200,16 @@ internal sealed class PreferenceStore
         m_dirty = false;
     }
 
+    private static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
+
     internal static object? Normalize(object? value, object factory)
     {
+        if (factory is float)
+        {
+            if (value is not (int or long or float or double)) return null;
+            float number = Convert.ToSingle(value, CultureInfo.InvariantCulture);
+            return Finite(number) ? number : null;
+        }
         if (factory is int)
         {
             if (value is long l && l >= int.MinValue && l <= int.MaxValue) return (int)l;
@@ -196,6 +222,7 @@ internal sealed class PreferenceStore
     {
         if (text == null) return null;
         if (factory is string) return text;
+        if (factory is float && float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out float f) && Finite(f)) return f;
         if (factory is bool && bool.TryParse(text, out bool b)) return b;
         if (factory is int && int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int i)) return i;
         return null;

@@ -2,7 +2,9 @@
 
 ## Status
 
-Proposed investigation. Not implemented.
+Superseded for Update 4.3 by native localization and the AFD pilot. Not implemented.
+Do not introduce a precursor dependency for this path. The proposal below records
+the pre-4.3 rationale; existing older-game consumers retain their current workaround.
 
 ## Goal
 

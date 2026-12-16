@@ -22,6 +22,10 @@ prefs.Set("days", false, 30, 30);
 Check(30, Read(8, 24));
 prefs.Set("days", true, 30, 30);
 Check(30, Read(8, 24, world: true));
+// ATD may see a partial legacy file first. A repaired field is still eligible.
+Check(30, prefs.Import("retry", true, 30, _ => true, null, null, false, markMissing: false));
+Check(false, data.ContainsKey("Test.NewWorld.retry.migrated"));
+Check(12, prefs.Import("retry", true, 30, _ => true, 12, null, false, markMissing: false));
 Check(22, prefs.Import("priority", false, 30, _ => true, 22, 33, true));
 Check(true, prefs.Import("bool", false, false, _ => true, "bad", true, true));
 Check("text", prefs.Import("str", false, "", _ => true, "text", null, false));
@@ -32,6 +36,24 @@ prefs.Flush();
 prefs.Flush();
 Check(1, flushes);
 Console.WriteLine("Preference migration, validation, scope, reset and world precedence checks passed.");
+
+var originalCulture = System.Globalization.CultureInfo.CurrentCulture;
+try
+{
+    System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("sv-SE");
+    Check(0.85f, prefs.Import("factor", false, 1f, _ => true, 0.85d, null, false));
+    Check("0.85", data["Test.Player.factor"]);
+    Check(0.85f, prefs.Import("factor", false, 1f, _ => true, 0.5d, null, true));
+    foreach (object bad in new object[] { double.NaN, double.PositiveInfinity, double.MaxValue, float.NegativeInfinity })
+        Check(true, PreferenceStore.Normalize(bad, 0f) == null);
+    data["Test.Player.factor"] = "NaN";
+    Check(1f, prefs.Import("factor", false, 1f, _ => true, null, null, true));
+    prefs.Set("factor", false, 1.2345678f, 1f);
+    Check(1.2345678f, prefs.Import("factor", false, 1f, _ => true, null, null, true));
+    prefs.Set("factor", false, 1f, 1f);
+    Check(1f, prefs.Import("factor", false, 1f, _ => true, 0.85d, null, true));
+}
+finally { System.Globalization.CultureInfo.CurrentCulture = originalCulture; }
 
 // Recreate the store for each world. Inject a different ID only to simulate restarting the game.
 foreach (string scenario in new[] { "normal", "oldReceipt", "edit", "reset", "lost", "marker", "modified", "invalid", "empty", "droppedValue", "writeFailure" })

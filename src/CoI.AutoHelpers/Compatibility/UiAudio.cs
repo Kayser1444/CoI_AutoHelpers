@@ -3,7 +3,7 @@ using System.Reflection;
 
 namespace CoI.AutoHelpers.Compatibility;
 
-/// <summary>Uses the current UI sound player, with the prefab API retained for older games.</summary>
+/// <summary>Binds a named sound to the UI sound player.</summary>
 public static class UiAudio
 {
     private const BindingFlags Members = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
@@ -20,13 +20,7 @@ public static class UiAudio
             return () => play.Invoke(player, new[] { value });
         }
 
-        // PRE_4_3_COMPAT: retire this legacy audio fallback after Update 5 or when pre-4.3 support ends.
-        object db = Read(owner, "AudioDb") ?? owner;
-        object? source = db.GetType().GetMethod("GetSharedAudioUi", new[] { typeof(string) })
-            ?.Invoke(db, new object[] { "Assets/Unity/UserInterface/Audio/" + sound + ".prefab" });
-        source ??= Read(owner, sound + "Sound");
-        MethodInfo? legacyPlay = source?.GetType().GetMethod("Play", Type.EmptyTypes);
-        return () => legacyPlay?.Invoke(source, null);
+        return static () => { };
     }
 
     private static object? Read(object owner, string name) =>

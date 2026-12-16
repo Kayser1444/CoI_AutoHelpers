@@ -6,5 +6,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../src/CoI.AutoHelpers/Preferences/PreferenceStore.cs" Link="PreferenceStore.cs" />
+    <Compile Include="../../src/CoI.AutoHelpers/Preferences/PreferenceStore.Sync.cs" Link="PreferenceStore.Sync.cs" />
   </ItemGroup>
 </Project>

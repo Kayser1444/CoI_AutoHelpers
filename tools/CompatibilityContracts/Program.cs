@@ -103,13 +103,6 @@ internal static class Program
         Check(modern.UiSounds.Last == Mafi.Unity.Audio.UiSound.InvalidOp, "4.3 enum sound is played");
         UiAudio.Bind(modern, "AssignStructure")();
         Check(modern.UiSounds.Last == Mafi.Unity.Audio.UiSound.AssignStructure, "4.3 route sound is played");
-        var legacy = new LegacyOwner();
-        UiAudio.Bind(legacy, "ButtonClick")();
-        Check(legacy.AudioDb.Path == "Assets/Unity/UserInterface/Audio/ButtonClick.prefab", "legacy prefab path retained");
-        Check(legacy.AudioDb.Source.Plays == 1, "legacy source is played once");
-        var fieldOwner = new LegacyFieldOwner();
-        UiAudio.Bind(fieldOwner, "InvalidOp")();
-        Check(fieldOwner.InvalidOpSound.Plays == 1, "legacy UiRoot field fallback works");
         UiAudio.Bind(new object(), "InvalidOp")();
         Check(true, "missing optional audio remains harmless");
     }
@@ -239,15 +232,7 @@ internal static class Program
         public Mafi.Unity.Audio.UiSound Last;
         public void Play(Mafi.Unity.Audio.UiSound sound) => Last = sound;
     }
-    private sealed class LegacyOwner { public readonly AudioDatabase AudioDb = new(); }
-    private sealed class AudioDatabase
-    {
-        public string? Path;
-        public readonly Source Source = new();
-        public Source GetSharedAudioUi(string path) { Path = path; return Source; }
-    }
-    private sealed class LegacyFieldOwner { public readonly Source InvalidOpSound = new(); }
-    private sealed class Source { public int Plays; public void Play() => Plays++; }
+
 }
 
 namespace Mafi.Unity.Audio
