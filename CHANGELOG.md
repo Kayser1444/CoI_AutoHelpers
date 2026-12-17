@@ -6,6 +6,8 @@ The project is currently pre-release and unstable.
 
 ## [Unreleased]
 
+- Allow each mod to keep multiple Player preferences local when using Steam Cloud.
+- Let tabs disable their reset button and dismiss pending confirmation when no settings differ.
 - Share one Steam Cloud file across participating mods. Merge validated PlayerPrefs and new world defaults per key, including resets, with a local opt-out and an offline fallback.
 - Support finite floating-point preferences and optional deferred import markers.
 - Include a separate development-only two-mod Steam Cloud experiment and offline sync tests.

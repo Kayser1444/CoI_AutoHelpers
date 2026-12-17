@@ -10,14 +10,15 @@ internal sealed partial class PreferenceStore
     // writes for this mod. Only explicitly imported keys participate.
     private Action<string, string?>? m_queue;
     private Dictionary<string, string>? m_cloud;
-    private string? m_localOnly;
+    private readonly HashSet<string> m_localOnly = new(StringComparer.Ordinal);
     private string EnabledKey => m_prefix + "SteamCloud";
     internal bool CloudEnabled => m_read(EnabledKey) != "0";
 
     internal void ConnectCloud(Dictionary<string, string>? snapshot, Action<string, string?> queue,
-        string? localOnly = null)
+        params string[] localOnly)
     {
-        m_localOnly = localOnly == null ? null : Key(localOnly, false);
+        m_localOnly.Clear();
+        foreach (string name in localOnly) m_localOnly.Add(Key(name, false));
         m_queue = queue;
         m_cloud = CloudEnabled ? snapshot : null;
     }
@@ -50,7 +51,7 @@ internal sealed partial class PreferenceStore
 
     private void RecordEdit(string key)
     {
-        if (m_queue == null || key == m_localOnly) return;
+        if (m_queue == null || m_localOnly.Contains(key)) return;
         long ticks = Math.Max(DateTime.UtcNow.Ticks, ChangedAt(key) + 1);
         Write(key + ".changed", ticks.ToString(CultureInfo.InvariantCulture));
         if (m_cloud != null) m_queue(key, Entry(ticks, m_read(key)));
@@ -58,7 +59,7 @@ internal sealed partial class PreferenceStore
 
     private object MergePreference(string key, object local, object factory, Func<object, bool> valid)
     {
-        if (m_cloud == null || key == m_localOnly) return local;
+        if (m_cloud == null || m_localOnly.Contains(key)) return local;
         long ticks = ChangedAt(key);
         // Existing preferences have no timestamp. A cloud value takes precedence
         // on first import. Never synthesize a reset from a missing preference.

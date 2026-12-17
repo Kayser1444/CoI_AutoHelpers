@@ -26,7 +26,7 @@ PreferenceStore Start(Dictionary<string,string> pc, string mod, bool online = tr
                 changes.Remove(k);
         }
         else changes[key] = value;
-    }, "diagnosticLevel");
+    }, "diagnosticLevel", "memoryLimit");
     return store;
 }
 int Load(PreferenceStore s, bool world = false) => (int)s.Import("x", world, 1, x => (int)x is >= 1 and <= 99, null, null, true);
@@ -43,10 +43,19 @@ first.Set("x", false, 5, 1);
 first.Set("x", true, 6, 1);
 other.Set("x", false, 9, 1);
 other.Set("diagnosticLevel", false, "Debug", "Default");
+other.Set("memoryLimit", false, 2048, 1024);
+Check(!a.ContainsKey("AFD.Player.memoryLimit.changed") && !a.ContainsKey("AFD.Player.diagnosticLevel.changed"),
+    "local-only settings do not record sync timestamps");
 string folder = "日本語/åäö \"{}[]\"\\\n";
 first.Set("folder", false, folder, "");
 Upload();
 Check(cloud.Count == 4, "scoped changes only");
+var isolated = new PreferenceStore("ATD", b.GetValueOrDefault, (key, value) => b[key] = value!, () => {});
+isolated.ConnectCloud(new() { ["ATD.Player.diagnosticLevel"] = "0000000000000000001+Trace",
+    ["ATD.Player.memoryLimit"] = "0000000000000000001+4096" },
+    (_, _) => throw new Exception("local-only setting queued"), "diagnosticLevel", "memoryLimit");
+Check(Equals(isolated.Import("diagnosticLevel", false, "Default", _=>true, "Debug", null, false), "Debug") &&
+    Equals(isolated.Import("memoryLimit", false, 1024, _=>true, 2048, null, false), 2048), "local-only imports ignore cloud");
 var second = Start(b, "BDT");
 Check(Load(second) == 5 && Load(second,true) == 6, "separate player and new-world values");
 Check(Equals(second.Import("folder", false, "", _=>true, null, null, true),folder), "Unicode and escaped text");

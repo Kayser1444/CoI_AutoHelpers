@@ -33,7 +33,7 @@ internal static class PreferenceUi
     }
 
     internal static Row ConfirmReset(LocStrFormatted label, LocStrFormatted confirm,
-        LocStrFormatted cancel, Action reset)
+        LocStrFormatted cancel, Action reset, Func<bool>? changed = null)
     {
         var row = new Row(2.pt()).AlignItemsCenter();
         var confirmation = new Row(2.pt());
@@ -41,11 +41,21 @@ internal static class PreferenceUi
         confirmation.Add(new ButtonText(Button.Primary, confirm, () =>
         {
             confirmation.Visible(false);
-            reset();
+            if (changed == null || changed()) reset();
         }));
         confirmation.Add(new ButtonText(Button.General, cancel, () => confirmation.Visible(false)));
         row.Add(request);
         row.Add(confirmation.Visible(false));
+        if (changed != null)
+        {
+            void Refresh(bool enabled)
+            {
+                request.Enabled(enabled);
+                if (!enabled) confirmation.Visible(false);
+            }
+            Refresh(changed());
+            row.Observe(changed).Do(Refresh);
+        }
         return row;
     }
 }

@@ -24,7 +24,8 @@ the original. Never pass a shipped config or a mod-root file to this API.
 
 Register a ModSettingsTab for each scope under the same mod ID. AddReset
 observes a row and obtains its current reset target when hovered. ConfirmReset
-requires a second click before applying a bulk reset. Keep game-specific
+requires a second click before applying a bulk reset. Pass a change predicate
+to disable it and dismiss confirmation when all visible rows match their targets. Keep game-specific
 validation, text, defaults and state serialization in the consuming mod.
 
 Run `dotnet run --project tools/PreferenceContracts` for offline checks.
@@ -33,11 +34,13 @@ Run `dotnet run --project tools/PreferenceContracts` for offline checks.
 
 Import `build/CoI.SteamCloud.targets` for a participating mod. Call
 `SteamPreferences.Attach(store)` after `ForPlayer` and before importing keys.
-This opts the assembly into the feature. BDT and AFD enable it by default.
+This opts the assembly into the feature. BDT, AFD and ATD enable it by default.
 Use `CloudEnabled` and `SetCloudEnabled` for the local toggle, outside the
 resettable settings list. Disabling cancels queued edits for this mod.
 Already submitted writes can finish. Enabling takes effect at world load.
-AFD passes `diagnosticLevel` as a local-only key.
+Pass any local-only Player key names after the store. These keys skip cloud
+imports, uploads and edit timestamps. AFD excludes `diagnosticLevel`. ATD
+also excludes the debris request rate and seven Pathfinder resource limits.
 
 PlayerPrefs remains the local store. The shared Unity component batches edits
 for 750 ms, reads the latest Steam cache and writes only if the merged data

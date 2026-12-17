@@ -21,7 +21,7 @@ internal sealed class SteamPreferences : MonoBehaviour
     private byte[]? m_expected;
     private float m_deadline;
 
-    internal static void Attach(PreferenceStore store, string? localOnly = null)
+    internal static void Attach(PreferenceStore store, params string[] localOnly)
     {
 #if CLOUD_POC_BDT || CLOUD_POC_AFD
         // The separate counter experiment must never upload actual settings.
