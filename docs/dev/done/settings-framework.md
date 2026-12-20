@@ -145,8 +145,10 @@ AutoHelpers-consuming mods are installed.
 
 ## HUD button
 
-The button is injected into the top-right HUD calendar area. It uses the in-game
-`M` letter decal asset as its icon. Clicking it toggles the Mod Settings window.
+The button sits in the top-right HUD calendar area. UI Toolkit draws the `M`
+directly in the button's icon area using the current HUD tint. This keeps the
+letter visible after the game unloads terrain decals. Clicking the button
+toggles the Mod Settings window.
 
 ## Keyboard shortcut
 

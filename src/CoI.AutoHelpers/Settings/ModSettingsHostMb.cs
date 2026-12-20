@@ -13,8 +13,6 @@ namespace CoI.AutoHelpers.Settings
 {
     internal sealed class ModSettingsHostMb : MonoBehaviour, IRootEscapeHandler
     {
-        private const string HUD_ICON = "Assets/Base/Terrain/Surfaces/Decals/Alphabet/M.png";
-
         private readonly ModSettingsTabs m_tabs = new ModSettingsTabs();
         private readonly ModSettingsSelection m_selection = new ModSettingsSelection();
 
@@ -223,7 +221,10 @@ namespace CoI.AutoHelpers.Settings
                 if (best == null || bestCount < 3)
                     return;
 
-                ButtonIconGlow button = new ButtonIconGlow(HUD_ICON, ToggleWindow);
+                // Terrain decal textures can be unloaded before the HUD is created.
+                ButtonIconGlow button = new ButtonIconGlow(null, ToggleWindow);
+                button.IconSize(18); // The default auto width needs a sprite's aspect ratio.
+                button.Icon.RootElement.generateVisualContent += DrawSettingsIcon;
                 button.Tooltip(ModSettings.Loc("OpenTooltip", "Open mod settings (Alt+M)"));
 
                 best.InsertAt(0, button, false);
@@ -233,6 +234,32 @@ namespace CoI.AutoHelpers.Settings
             {
                 Debug.Log("[AutoHelpers] Mod settings HUD button failed: " + ex);
             }
+        }
+
+        private static void DrawSettingsIcon(UnityEngine.UIElements.MeshGenerationContext context)
+        {
+            // Center a block M with one unit of padding on a 14-unit grid.
+            Rect bounds = context.visualElement.contentRect;
+            float scale = Mathf.Min(bounds.width, bounds.height) / 14f;
+            Vector2 Point(float x, float y) => bounds.center + new Vector2(x - 7, y - 7) * scale;
+
+            var painter = context.painter2D;
+            painter.fillColor = context.visualElement.resolvedStyle.unityBackgroundImageTintColor;
+            painter.BeginPath();
+            painter.MoveTo(Point(1, 13));
+            painter.LineTo(Point(1, 1));
+            painter.LineTo(Point(4, 1));
+            painter.LineTo(Point(7, 7));
+            painter.LineTo(Point(10, 1));
+            painter.LineTo(Point(13, 1));
+            painter.LineTo(Point(13, 13));
+            painter.LineTo(Point(10, 13));
+            painter.LineTo(Point(10, 7));
+            painter.LineTo(Point(7, 13));
+            painter.LineTo(Point(4, 7));
+            painter.LineTo(Point(4, 13));
+            painter.ClosePath();
+            painter.Fill();
         }
 
         private static void FindNodeWithMostChildren(
