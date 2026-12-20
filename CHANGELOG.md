@@ -6,7 +6,11 @@ The project is currently pre-release and unstable.
 
 ## [Unreleased]
 
+- Share [Blueprint book controls](docs/dev/planned/blueprint-ui.md) for icon counts, dimensions, reordering and folder selection. ATD and BDT opt in independently and own their data, ordering and move operations.
+
 - Restore the Mod Settings HUD button's M by drawing it directly in UI Toolkit. The button no longer depends on a terrain decal that can be unloaded during startup.
+
+- Add a temporary [Proton GC watchdog](docs/modders/proton-gc-watchdog.md) for [ATD issue #42](https://github.com/Kayser1444/CoI_AutoTerrainDesignations/issues/42). Source-including mods share one main-thread monitor per world. On Proton and Steam Deck it tries incremental recovery before requesting a blocking collection if managed memory keeps growing while automatic collection stalls.
 
 - Allow each mod to keep multiple Player preferences local when using Steam Cloud.
 - Let tabs disable their reset button and dismiss pending confirmation when no settings differ.

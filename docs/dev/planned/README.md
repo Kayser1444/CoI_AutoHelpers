@@ -10,5 +10,6 @@ These notes capture ideas and open design questions that are still pending imple
 - [Persistence](persistence.md)
 - [Console helpers](console.md)
 - [Common helpers](common.md)
+- [Blueprint book controls](blueprint-ui.md)
 - [Tooling](tooling.md)
 - [Documentation](documentation.md)

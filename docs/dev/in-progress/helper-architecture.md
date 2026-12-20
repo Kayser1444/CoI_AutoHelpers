@@ -65,10 +65,35 @@ The input-control subsystem is a newer addition for custom keybindings.
 - It persists bindings through `PlayerPrefs` and exposes them through the
   Shortcuts UI under a custom mod-specific category.
 
+### Blueprint book controls
+
+`BlueprintUI` is an opt-in source folder. The validation project includes it
+directly. A consumer includes the folder explicitly and constructs the
+controls in its own window. There is no shared registration or state.
+
+- [BookStat](../../../src/CoI.AutoHelpers/BlueprintUI/BookStat.cs)
+  displays a horizontal icon and value. Call `Set` with the formatted
+  value, tooltip and optional tint. Omitting the tint clears it on reuse.
+- [BlueprintSizeSection](../../../src/CoI.AutoHelpers/BlueprintUI/BlueprintSizeSection.cs)
+  takes a localized heading. Call `SetSize` with the saved dimensions and
+  two complete tooltips. A null measurement shows dashes. Zero is valid.
+- [BlueprintMoveControls](../../../src/CoI.AutoHelpers/BlueprintUI/BlueprintMoveControls.cs)
+  takes the item's zero-based position and group size, three tooltips,
+  a picker action and a reorder action. Supply a valid position when
+  creating the row for each selection. Reorder receives a final index.
+- [MovePicker](../../../src/CoI.AutoHelpers/BlueprintUI/MovePicker.cs)
+  accepts a source folder, an optional folder to exclude, tree navigation
+  and identity functions, localized labels and a confirmation action.
+  Supply direct child folders and compare stable identities. The caller
+  opens the window and handles the chosen destination after it closes.
+
+See [adoption and verification](../planned/blueprint-ui.md).
+
 ## Current module layout
 
 ```text
 src/CoI.AutoHelpers/
+  BlueprintUI/
   InputControl/
   Localization/
   Logging/

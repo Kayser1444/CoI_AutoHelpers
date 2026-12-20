@@ -50,6 +50,7 @@ Captain of Industry mods can run into assembly loading conflicts if several mods
 
 ### Implemented
 
+- [Proton GC watchdog](docs/modders/proton-gc-watchdog.md) shared across loaded mods to recover from stalled automatic garbage collection on Proton and Steam Deck
 - Localization: AFD uses native localization on Update 4.3; older games and unmigrated consumers retain the `ModTranslations` apply pipeline (load → select locale → splice → rebind), deferred UI refresh queue, deterministic English template exporter
 - Logging: `ModLogger` (prefix wrapper + startup banner), `ModConsoleLogger` (debug-only `Log.LogReceived` mirror), `ModDebugHelpers` (debug-only `also_log_to_console` auto-registration)
 - Settings: shared `ModSettings` window with HUD button and `Alt+M` shortcut; `ModSettingsTab` registration API; multi-mod coordination via a shared named game object

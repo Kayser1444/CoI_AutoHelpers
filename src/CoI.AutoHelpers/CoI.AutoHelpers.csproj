@@ -22,6 +22,7 @@ released Captain of Industry mods should still consume the helper as source.
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="BlueprintUI\**\*.cs" />
     <Compile Include="Localization\**\*.cs" />
     <Compile Include="Logging\**\*.cs" />
     <Compile Include="Preferences\**\*.cs" />
