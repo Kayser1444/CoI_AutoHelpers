@@ -6,6 +6,8 @@ The project is currently pre-release and unstable.
 
 ## [Unreleased]
 
+- Verify the ATD and BDT release ZIP against the checked archive and record its SHA-256 alongside the tested candidate. Recheck the file before upload without starting the game again.
+
 - Share [Blueprint book controls](docs/dev/planned/blueprint-ui.md) for icon counts, dimensions, reordering and folder selection. ATD and BDT opt in independently and own their data, ordering and move operations.
 
 - Restore the Mod Settings HUD button's M by drawing it directly in UI Toolkit. The button no longer depends on a terrain decal that can be unloaded during startup.
